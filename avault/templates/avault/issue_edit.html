@@ -1,0 +1,147 @@
+{% extends 'avault/base.html' %}
+
+{% block title %}{% if issue %}Edit Issue{% else %}New Issue{% endif %} - AVault{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Редактировать карточку</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="card_type" class="form-label">Тип карточки *</label>
+                            <select class="form-select" id="card_type" name="card_type" required onchange="this.form.submit()">
+                                <option value="">-- Выберите тип карточки --</option>
+                                {% for type in card_types %}
+                                    <option value="{{ type.id }}" {% if selected_type == type %}selected{% endif %}>
+                                        {{ type.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Название *</label>
+                            <input type="text" class="form-control" id="title" name="title" value="{{ issue.title|default:'' }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Описание *</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" required>{{ issue.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="priority" class="form-label">Приоритет *</label>
+                            <select class="form-select" id="priority" name="priority" required>
+                                {% for value, label in issue.PRIORITY_CHOICES|default:PRIORITY_CHOICES %}
+                                    <option value="{{ value }}" {% if issue and issue.priority == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Статус *</label>
+                            <select class="form-select" id="status" name="status" required>
+                                {% for value, label in STATUS_CHOICES %}
+                                    <option value="{{ value }}" {% if issue.status == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="assigned_to" class="form-label">Назначена на *</label>
+                            <select class="form-select" id="assigned_to" name="assigned_to" required>
+                                <option value="">-- Выберите исполнителя --</option>
+                                {% for user in users %}
+                                    <option value="{{ user.id }}" {% if issue and issue.assigned_to == user %}selected{% endif %}>
+                                        {{ user.get_full_name|default:user.username }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        {% if selected_type.show_version %}
+                            <div class="mb-3">
+                                <label for="affected_version" class="form-label">Версия *</label>
+                                <select class="form-select" id="affected_version" name="affected_version" required>
+                                    <option value="">-- Выберите версию --</option>
+                                    {% for version in versions %}
+                                        <option value="{{ version.id }}" {% if issue and issue.affected_version == version or not issue and initial_version == version %}selected{% endif %}>
+                                            {{ version.version }} - {{ version.title }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        {% endif %}
+
+                        {% for field in custom_fields %}
+                            <div class="mb-3">
+                                <label for="custom_{{ field.id }}" class="form-label">
+                                    {{ field.name }}{% if field.required %} *{% endif %}
+                                </label>
+                                {% if field.field_type == 'text' %}
+                                    <input type="text" class="form-control" id="custom_{{ field.id }}" name="custom_{{ field.id }}" 
+                                           value="{% for value in issue.custom_values.all %}{% if value.field == field %}{{ value.value }}{% endif %}{% endfor %}" 
+                                           {% if field.required %}required{% endif %}>
+                                {% elif field.field_type == 'number' %}
+                                    <input type="number" class="form-control" id="custom_{{ field.id }}" name="custom_{{ field.id }}" 
+                                           value="{% for value in issue.custom_values.all %}{% if value.field == field %}{{ value.value }}{% endif %}{% endfor %}" 
+                                           {% if field.required %}required{% endif %}>
+                                {% elif field.field_type == 'date' %}
+                                    <input type="date" class="form-control" id="custom_{{ field.id }}" name="custom_{{ field.id }}" 
+                                           value="{% for value in issue.custom_values.all %}{% if value.field == field %}{{ value.value }}{% endif %}{% endfor %}" 
+                                           {% if field.required %}required{% endif %}>
+                                {% elif field.field_type == 'boolean' %}
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="custom_{{ field.id }}" name="custom_{{ field.id }}" value="true"
+                                               {% for value in issue.custom_values.all %}{% if value.field == field and value.value == 'true' %}checked{% endif %}{% endfor %}>
+                                    </div>
+                                {% elif field.field_type == 'select' %}
+                                    <select class="form-select" id="custom_{{ field.id }}" name="custom_{{ field.id }}" {% if field.required %}required{% endif %}>
+                                        <option value="">-- Выберите значение --</option>
+                                        {% for option in field.options.splitlines %}
+                                            <option value="{{ option }}" 
+                                                {% for value in issue.custom_values.all %}
+                                                    {% if value.field == field and value.value == option %}selected{% endif %}
+                                                {% endfor %}
+                                            >{{ option }}</option>
+                                        {% endfor %}
+                                    </select>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">{% if issue %}Update Issue{% else %}Create Issue{% endif %}</button>
+                            <a href="{% if issue %}{% url 'avault:issue_detail' pk=issue.pk %}{% else %}{% url 'avault:issue_list' %}{% endif %}" class="btn btn-secondary ms-2">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Enable Bootstrap form validation
+    (function () {
+        'use strict'
+        var forms = document.querySelectorAll('.needs-validation')
+        Array.prototype.slice.call(forms).forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                }
+                form.classList.add('was-validated')
+            }, false)
+        })
+    })()
+</script>
+{% endblock %}

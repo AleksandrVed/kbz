@@ -1,0 +1,81 @@
+{% extends 'avault/base.html' %}
+
+{% block title %}Вехи и задачи - AVault{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Вехи и задачи</h2>
+        <a href="{% url 'avault:milestone_new' %}" class="btn btn-primary">
+            Добавить веху
+        </a>
+    </div>
+
+    {% for data in milestone_data %}
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h3 class="h5 mb-0">
+                        <a href="{% url 'avault:milestone_detail' pk=data.milestone.pk %}" class="text-decoration-none">
+                            {{ data.milestone.title }}
+                        </a>
+                        <span class="badge {% if data.milestone.status == 'COMPLETED' %}bg-success{% elif data.milestone.status == 'IN_PROGRESS' %}bg-primary{% elif data.milestone.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %} ms-2">
+                            {{ data.milestone.get_status_display }}
+                        </span>
+                    </h3>
+                </div>
+                <div class="text-muted small">Прогресс: {{ data.progress }}%</div>
+            </div>
+            <div class="progress mt-2" style="height: 5px;">
+                <div class="progress-bar" role="progressbar" style="width: {{ data.progress }}%" 
+                     aria-valuenow="{{ data.progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+        </div>
+
+        {% for version_info in data.versions %}
+        <div class="card-body border-bottom">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="h6 mb-0">
+                    <a href="{% url 'avault:release_detail' pk=version_info.version.pk %}" class="text-decoration-none">
+                        {{ version_info.version.version }} - {{ version_info.version.title }}
+                    </a>
+                    <span class="badge {% if version_info.version.status == 'RELEASED' %}bg-success{% elif version_info.version.status == 'IN_DEVELOPMENT' %}bg-primary{% elif version_info.version.status == 'TESTING' %}bg-info{% elif version_info.version.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %} ms-2">
+                        {{ version_info.version.get_status_display }}
+                    </span>
+                </h4>
+                <a href="{% url 'avault:issue_new' %}" class="btn btn-sm btn-outline-primary">
+                    Добавить задачу
+                </a>
+            </div>
+            <div class="card bg-light">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-1 text-muted small">Дата релиза: {{ version_info.version.release_date|date:"d.m.Y"|default:"Не назначена" }}</p>
+                            <p class="mb-0 small">{{ version_info.version.description|truncatewords:30|default:"Нет описания" }}</p>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted d-block">Карточек: {{ version_info.version.affected_issues.count }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="card-body">
+            <div class="alert alert-info mb-0">
+                Для этой вехи пока нет релизов.
+                <a href="{% url 'avault:release_new' milestone_pk=data.milestone.pk %}" class="alert-link">Добавить релиз</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% empty %}
+    <div class="alert alert-info">
+        Пока нет созданных вех.
+        <a href="{% url 'avault:milestone_new' %}" class="alert-link">Создать первую веху</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

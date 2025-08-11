@@ -1,0 +1,98 @@
+{% extends 'avault/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Вехи проекта</h2>
+        <a href="{% url 'avault:milestone_new' %}" class="btn btn-primary">Создать веху</a>
+    </div>
+
+    <div class="row">
+        {% for milestone in milestones %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">
+                            <a href="{% url 'avault:milestone_detail' pk=milestone.pk %}" class="text-decoration-none">
+                                {{ milestone.title }}
+                            </a>
+                        </h5>
+                        <span class="badge {% if milestone.status == 'COMPLETED' %}bg-success{% elif milestone.status == 'IN_PROGRESS' %}bg-primary{% elif milestone.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %}">
+                            {{ milestone.get_status_display }}
+                        </span>
+                    </div>
+                    
+                    <div class="progress mb-3" style="height: 20px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ milestone.get_completion_percentage }}%;" 
+                             aria-valuenow="{{ milestone.get_completion_percentage }}" aria-valuemin="0" aria-valuemax="100">
+                            {{ milestone.get_completion_percentage }}%
+                        </div>
+                    </div>
+
+                    <p class="card-text text-muted mb-2">
+                        {% if milestone.description %}
+                            {{ milestone.description|truncatewords:30 }}
+                        {% else %}
+                            Нет описания
+                        {% endif %}
+                    </p>
+
+                    <div class="text-muted small">
+                        <div>Создана: {{ milestone.created_date|date:"d.m.Y" }}</div>
+                        {% if milestone.due_date %}
+                            <div>Срок: {{ milestone.due_date|date:"d.m.Y" }}</div>
+                        {% endif %}
+                        <div>Задач: {{ milestone.issues.count }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                Вехи еще не созданы. <a href="{% url 'avault:milestone_new' %}" class="alert-link">Создать первую веху</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if milestones.has_other_pages %}
+    <nav aria-label="Навигация по вехам" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if milestones.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ milestones.previous_page_number }}">&laquo;</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">&laquo;</span>
+                </li>
+            {% endif %}
+
+            {% for i in milestones.paginator.page_range %}
+                {% if milestones.number == i %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ i }}</span>
+                    </li>
+                {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ i }}">{{ i }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if milestones.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ milestones.next_page_number }}">&raquo;</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">&raquo;</span>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

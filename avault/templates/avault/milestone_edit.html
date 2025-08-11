@@ -1,0 +1,57 @@
+{% extends 'avault/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'avault:milestone_list' %}">Вехи</a></li>
+            <li class="breadcrumb-item active">{% if milestone %}Редактирование{% else %}Создание{% endif %}</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{% if milestone %}Редактировать веху{% else %}Создать веху{% endif %}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Название</label>
+                            <input type="text" class="form-control" id="title" name="title" value="{{ milestone.title|default:'' }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Описание</label>
+                            <textarea class="form-control" id="description" name="description" rows="4">{{ milestone.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="due_date" class="form-label">Срок выполнения</label>
+                                <input type="date" class="form-control" id="due_date" name="due_date" value="{{ milestone.due_date|date:'Y-m-d'|default:'' }}">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="status" class="form-label">Статус</label>
+                                <select class="form-select" id="status" name="status">
+                                    {% for value, label in STATUS_CHOICES %}
+                                        <option value="{{ value }}" {% if milestone and milestone.status == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% if milestone %}{% url 'avault:milestone_detail' pk=milestone.pk %}{% else %}{% url 'avault:milestone_list' %}{% endif %}" class="btn btn-secondary">Отмена</a>
+                            <button type="submit" class="btn btn-primary">{% if milestone %}Сохранить{% else %}Создать{% endif %}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

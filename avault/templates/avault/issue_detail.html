@@ -1,0 +1,162 @@
+{% extends 'avault/base.html' %}
+
+{% block title %}{{ issue.title }} - AVault{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1>{{ issue.title }}</h1>
+        <div class="mb-3">
+            <span class="badge {% if issue.status == 'OPEN' %}bg-success{% elif issue.status == 'IN_PROGRESS' %}bg-warning{% else %}bg-secondary{% endif %} me-2">
+                {{ issue.get_status_display }}
+            </span>
+            <span class="badge {% if issue.priority == 'HIGH' or issue.priority == 'CRITICAL' %}bg-danger{% elif issue.priority == 'MEDIUM' %}bg-warning{% else %}bg-info{% endif %}">
+                {{ issue.get_priority_display }}
+            </span>
+        </div>
+    </div>
+    <div class="col text-end">
+        <a href="{% url 'avault:issue_edit' pk=issue.pk %}" class="btn btn-primary">Edit Issue</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Description</h5>
+                <p class="card-text">{{ issue.description|linebreaks }}</p>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title mb-4">Comments</h5>
+                <ul>
+                    <li class="mb-2">
+                        <strong>Тип карточки:</strong><br>
+                        {{ issue.card_type.name }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Создан:</strong><br>
+                        {{ issue.created_date|date:"d.m.Y H:i" }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Создал:</strong><br>
+                        {{ issue.created_by }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>Назначена:</strong><br>
+                        {% if issue.assigned_to %}
+                            {{ issue.assigned_to }}
+                        {% else %}
+                            Не назначена
+                        {% endif %}
+                    </li>
+                    {% if issue.card_type.show_version and issue.affected_version %}
+                    <li class="mb-2">
+                        <strong>Версия:</strong><br>
+                        {{ issue.affected_version.version }} - {{ issue.affected_version.title }}
+                    </li>
+                    {% endif %}
+                    {% if issue.custom_values.all %}
+                    <li class="mb-2">
+                        <strong>Дополнительные поля:</strong><br>
+                        {% for value in issue.custom_values.all %}
+                            <div class="mb-1">
+                                <small class="text-muted">{{ value.field.name }}:</small><br>
+                                {{ value.value }}
+                            </div>
+                        {% endfor %}
+                    </li>
+                    {% endif %}
+                </ul>
+                {% for comment in issue.comments.all %}
+                <div class="mb-3 pb-3 border-bottom">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong>{{ comment.author }}</strong>
+                            <small class="text-muted">
+                                {{ comment.created_date|date:"M d, Y H:i" }}
+                                {% if comment.updated_date and comment.updated_date != comment.created_date %}
+                                    (изменено {{ comment.updated_date|date:"M d, Y H:i" }})
+                                {% endif %}
+                            </small>
+                        </div>
+                        {% if comment.author == user %}
+                            <a href="{% url 'avault:edit_comment' pk=comment.pk %}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+                        {% endif %}
+                    </div>
+                    <p class="mt-2">{{ comment.text|linebreaks }}</p>
+                </div>
+                {% empty %}
+                <p class="text-muted">No comments yet.</p>
+                {% endfor %}
+
+                <form method="post" action="{% url 'avault:add_comment' pk=issue.pk %}" class="mt-4">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="comment-text" class="form-label">Add a comment</label>
+                        <textarea name="text" id="comment-text" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Comment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">{{ issue.title }}</h5>
+                <p class="card-text">{{ issue.description }}</p>
+                <p><strong>Priority:</strong> {{ issue.get_priority_display }}</p>
+                <p><strong>Status:</strong> {{ issue.get_status_display }}</p>
+                <p><strong>Created by:</strong> {{ issue.created_by }}</p>
+                <p><strong>Created:</strong> {{ issue.created_date }}</p>
+                {% if issue.affected_version %}
+                    <p><strong>Версия:</strong> {{ issue.affected_version.version }} - {{ issue.affected_version.title }}</p>
+                {% endif %}
+                <form method="post" action="{% url 'avault:quick_assign' pk=issue.pk %}" class="mb-3">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <label class="input-group-text" for="assigned_to">Назначен на</label>
+                        <select class="form-select" id="assigned_to" name="assigned_to" onchange="this.form.submit()">
+                            <option value="">-- Не назначен --</option>
+                            {% for user in users %}
+                                <option value="{{ user.id }}" {% if issue.assigned_to == user %}selected{% endif %}>{{ user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+                {% if issue.assigned_to %}
+                    <p><strong>Assigned to:</strong> {{ issue.assigned_to }}</p>
+                {% endif %}
+                {% if issue.parent %}
+                    <p><strong>Parent Issue:</strong> <a href="{% url 'avault:issue_detail' pk=issue.parent.pk %}">{{ issue.parent.title }}</a></p>
+                {% endif %}
+                <div class="mb-3">
+                    <a href="{% url 'avault:issue_edit' pk=issue.pk %}" class="btn btn-primary">Edit Issue</a>
+                    <a href="{% url 'avault:issue_new_subtask' parent_id=issue.pk %}" class="btn btn-success">Add Subtask</a>
+                </div>
+                {% if issue.subtasks.exists %}
+                    <div class="mt-4">
+                        <h6>Subtasks:</h6>
+                        <div class="list-group">
+                            {% for subtask in issue.subtasks.all %}
+                                <a href="{% url 'avault:issue_detail' pk=subtask.pk %}" class="list-group-item list-group-item-action">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1">{{ subtask.title }}</h6>
+                                        <small>{{ subtask.get_status_display }}</small>
+                                    </div>
+                                    <small>Priority: {{ subtask.get_priority_display }}</small>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

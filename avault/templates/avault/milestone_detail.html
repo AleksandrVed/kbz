@@ -1,0 +1,141 @@
+{% extends 'avault/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'avault:milestone_list' %}">Вехи</a></li>
+            <li class="breadcrumb-item active">{{ milestone.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h2 class="card-title mb-0">{{ milestone.title }}</h2>
+                        <div>
+                            <a href="{% url 'avault:milestone_edit' pk=milestone.pk %}" class="btn btn-primary">Редактировать</a>
+                        </div>
+                    </div>
+
+                    <div class="progress mb-4" style="height: 25px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ milestone.get_completion_percentage }}%;" 
+                             aria-valuenow="{{ milestone.get_completion_percentage }}" aria-valuemin="0" aria-valuemax="100">
+                            {{ milestone.get_completion_percentage }}% завершено
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <span class="badge {% if milestone.status == 'COMPLETED' %}bg-success{% elif milestone.status == 'IN_PROGRESS' %}bg-primary{% elif milestone.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %} mb-2">
+                            {{ milestone.get_status_display }}
+                        </span>
+                        <p class="text-muted mb-0">
+                            Создана {{ milestone.created_date|date:"d.m.Y" }}
+                            {% if milestone.due_date %}
+                                • Срок: {{ milestone.due_date|date:"d.m.Y" }}
+                            {% endif %}
+                            • Создал: {{ milestone.created_by }}
+                        </p>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5>Описание</h5>
+                        <p class="card-text">{{ milestone.description|default:"Нет описания"|linebreaks }}</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5>Релизы</h5>
+                        <div class="list-group mb-3">
+                            {% for release in releases %}
+                            <a href="{% url 'avault:release_detail' pk=release.pk %}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ release.version }} - {{ release.title }}</h6>
+                                        <small class="text-muted">
+                                            {% if release.release_date %}
+                                                Дата релиза: {{ release.release_date|date:"d.m.Y" }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <span class="badge {% if release.status == 'RELEASED' %}bg-success{% elif release.status == 'IN_DEVELOPMENT' %}bg-primary{% elif release.status == 'TESTING' %}bg-info{% elif release.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                        {{ release.get_status_display }}
+                                    </span>
+                                </div>
+                            </a>
+                            {% empty %}
+                            <div class="alert alert-info">
+                                Для этой вехи пока нет релизов.
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <a href="{% url 'avault:release_new' milestone_pk=milestone.pk %}" class="btn btn-primary">
+                            Добавить релиз
+                        </a>
+                    </div>
+
+                    <div>
+                        <h5>Задачи ({{ issues|length }})</h5>
+                        <div class="list-group">
+                            {% for issue in issues %}
+                            <a href="{% url 'avault:issue_detail' pk=issue.pk %}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ issue.title }}</h6>
+                                    <div>
+                                        <span class="badge {% if issue.status == 'CLOSED' or issue.status == 'RESOLVED' %}bg-success{% elif issue.status == 'IN_PROGRESS' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                            {{ issue.get_status_display }}
+                                        </span>
+                                        <span class="badge {% if issue.priority == 'CRITICAL' %}bg-danger{% elif issue.priority == 'HIGH' %}bg-warning text-dark{% elif issue.priority == 'MEDIUM' %}bg-info{% else %}bg-secondary{% endif %} ms-1">
+                                            {{ issue.get_priority_display }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <small class="text-muted">
+                                    {% if issue.assigned_to %}
+                                        Назначена: {{ issue.assigned_to }}
+                                    {% else %}
+                                        Не назначена
+                                    {% endif %}
+                                </small>
+                            </a>
+                            {% empty %}
+                            <div class="alert alert-info">
+                                В этой вехе пока нет задач.
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Статистика</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <strong>Всего задач:</strong> {{ issues|length }}
+                        </li>
+                        <li class="mb-2">
+                            <strong>Завершено:</strong> 
+                            {{ completed_count }}
+                        </li>
+                        <li class="mb-2">
+                            <strong>В работе:</strong>
+                            {{ in_progress_count }}
+                        </li>
+                        <li>
+                            <strong>Открыто:</strong>
+                            {{ open_count }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends 'avault/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'avault:milestone_list' %}">Вехи</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'avault:milestone_detail' pk=release.milestone.pk %}">{{ release.milestone.title }}</a></li>
+            <li class="breadcrumb-item active">{{ release.version }}</li>
+        </ol>
+    </nav>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="mb-0">
+                Релиз {{ release.version }}
+                <span class="badge {% if release.status == 'RELEASED' %}bg-success{% elif release.status == 'IN_DEVELOPMENT' %}bg-primary{% elif release.status == 'TESTING' %}bg-info{% elif release.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %} ms-2">
+                    {{ release.get_status_display }}
+                </span>
+            </h2>
+            <a href="{% url 'avault:release_edit' pk=release.pk %}" class="btn btn-primary">Редактировать</a>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <h4>{{ release.title }}</h4>
+                    
+                    <div class="mb-4">
+                        <h5>Описание</h5>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                {{ release.description|default:"Нет описания"|linebreaks }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5>Карточки разработки</h5>
+                            <a href="{% url 'avault:issue_new' %}?version={{ release.pk }}" class="btn btn-primary btn-sm">
+                                Добавить карточку
+                            </a>
+                        </div>
+                        <div class="list-group mt-3">
+                            {% for issue in issues %}
+                            <a href="{% url 'avault:issue_detail' pk=issue.pk %}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ issue.title }}</h6>
+                                        <p class="mb-1 text-muted small">{{ issue.description|truncatewords:20 }}</p>
+                                        <small>
+                                            {% if issue.assigned_to %}
+                                                Назначена: {{ issue.assigned_to }}
+                                            {% else %}
+                                                Не назначена
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div>
+                                        <span class="badge {% if issue.status == 'CLOSED' or issue.status == 'RESOLVED' %}bg-success{% elif issue.status == 'IN_PROGRESS' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                            {{ issue.get_status_display }}
+                                        </span>
+                                        <span class="badge {% if issue.priority == 'CRITICAL' %}bg-danger{% elif issue.priority == 'HIGH' %}bg-warning text-dark{% elif issue.priority == 'MEDIUM' %}bg-info{% else %}bg-secondary{% endif %} ms-1">
+                                            {{ issue.get_priority_display }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </a>
+                            {% empty %}
+                            <div class="alert alert-info">
+                                В этом релизе пока нет карточек разработки.
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5>Связанная веха</h5>
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ release.milestone.title }}</h6>
+                                <p class="card-text">
+                                    <span class="badge {% if release.milestone.status == 'COMPLETED' %}bg-success{% elif release.milestone.status == 'IN_PROGRESS' %}bg-primary{% elif release.milestone.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                        {{ release.milestone.get_status_display }}
+                                    </span>
+                                </p>
+                                <div class="progress mb-2" style="height: 20px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: {{ release.milestone.get_completion_percentage }}%;" 
+                                         aria-valuenow="{{ release.milestone.get_completion_percentage }}" 
+                                         aria-valuemin="0" aria-valuemax="100">
+                                        {{ release.milestone.get_completion_percentage }}%
+                                    </div>
+                                </div>
+                                <a href="{% url 'avault:milestone_detail' pk=release.milestone.pk %}" class="btn btn-outline-primary btn-sm">
+                                    Перейти к вехе
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Информация о релизе</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2">
+                                    <strong>Создан:</strong><br>
+                                    {{ release.created_date|date:"d.m.Y H:i" }}
+                                </li>
+                                {% if release.release_date %}
+                                <li class="mb-2">
+                                    <strong>Дата релиза:</strong><br>
+                                    {{ release.release_date|date:"d.m.Y" }}
+                                </li>
+                                {% endif %}
+                                <li class="mb-2">
+                                    <strong>Создал:</strong><br>
+                                    {{ release.created_by }}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Статистика карточек</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2">
+                                    <strong>Всего карточек:</strong><br>
+                                    {{ status_counts.total }}
+                                </li>
+                                <li class="mb-2">
+                                    <strong>Завершено:</strong><br>
+                                    {{ status_counts.completed }}
+                                </li>
+                                <li class="mb-2">
+                                    <strong>В работе:</strong><br>
+                                    {{ status_counts.in_progress }}
+                                </li>
+                                <li>
+                                    <strong>Открыто:</strong><br>
+                                    {{ status_counts.open }}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
